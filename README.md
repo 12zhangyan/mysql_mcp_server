@@ -47,7 +47,13 @@ npx -y @yanzhang123/readonly-db-mcp
 
 ### Studio 本机配置工作台
 
-使用包含 Studio 的版本时，运行以下命令即可打开浏览器。
+从 0.10.0 起，可以直接运行以下命令打开浏览器。
+
+```bash
+npx -y @yanzhang123/readonly-db-mcp@0.10.0 studio
+```
+
+如果已经安装了命令行工具，可以指定已有配置文件。
 
 ```bash
 readonly-db-mcp studio --profiles-file /absolute/path/mysql-connections.toml

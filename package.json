@@ -1,6 +1,6 @@
 {
   "name": "@yanzhang123/readonly-db-mcp",
-  "version": "0.9.19",
+  "version": "0.10.0",
   "description": "Enterprise-auditable, strictly read-only MySQL MCP server with multi-environment profiles.",
   "license": "MIT",
   "type": "commonjs",
@@ -23,6 +23,7 @@
     "npm/requirements.lock",
     "npm/vendor/*.whl",
     "README.md",
+    "docs/STUDIO.md",
     "ENTERPRISE_DEPLOYMENT.md",
     "SECURITY.md",
     "LICENSE"
