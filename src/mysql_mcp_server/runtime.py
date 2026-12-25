@@ -289,6 +289,10 @@ class ReadOnlyConnectionPool:
         self._count = 0
         self._closed = False
 
+    def counts(self) -> tuple[int, int]:
+        with self._lock:
+            return self._count, len(self._idle)
+
     def get_connection(self) -> PooledConnection:
         # A pool retired after the manager handed it out still serves the
         # request; add_connection closes the connection when it comes back.
@@ -448,6 +452,13 @@ class ConnectionPoolManager:
         self._dispose(retired)
         return pool.get_connection()
 
+    def counts(self) -> dict[str, list[tuple[int, int]]]:
+        with self._lock:
+            return {
+                name: [self._pools[key].counts() for key in keys]
+                for name, keys in self._profile_pools.items()
+            }
+
     def release(self, connection: Any) -> None:
         """Return a connection to its pool; a retired pool closes it."""
         connection.close()
@@ -567,6 +578,13 @@ class QueryAdmission:
         self._waiters: dict[
             str, set[tuple[asyncio.AbstractEventLoop, asyncio.Event]]
         ] = {}
+
+    def counts(self) -> dict[str, tuple[int, int]]:
+        with self._condition:
+            return {
+                key: (self._active.get(key, 0), self._waiting.get(key, 0))
+                for key in self._active.keys() | self._waiting.keys()
+            }
 
     def release(self, key: str) -> None:
         """Free a slot from any thread and wake that profile's queued callers."""

@@ -120,6 +120,16 @@ test(
         "import mysql_mcp_server; print(mysql_mcp_server.__version__)",
       ]);
       assert.equal(installed.stdout.trim(), manifest.version);
+      const studio = checked(process.execPath, [launcher, "studio", "--help"], {
+        cwd: project,
+        env: { ...process.env, MYSQL_MCP_NPM_CACHE_DIR: runtimeCache },
+      });
+      assert.match(studio.stdout, /--profiles-file/);
+      assert.match(studio.stdout, /--no-browser/);
+      checked(runtimePython, [
+        "-c",
+        "from importlib.resources import files; root = files('mysql_mcp_server') / 'studio_ui'; assert all((root / file).is_file() for file in ('index.html', 'studio.css', 'studio.js'))",
+      ]);
     } finally {
       fs.rmSync(temporary, { recursive: true, force: true });
     }

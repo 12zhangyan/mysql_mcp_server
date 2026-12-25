@@ -13,6 +13,10 @@ except PackageNotFoundError:
 
 def main():
     """Main entry point for the package."""
+    if len(sys.argv) > 1 and sys.argv[1] == "studio":
+        from .studio import studio_main
+
+        raise SystemExit(studio_main(sys.argv[2:]))
     if len(sys.argv) > 1 and sys.argv[1] == "credentials":
         from .credentials_cli import credentials_main
 

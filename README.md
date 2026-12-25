@@ -45,6 +45,18 @@ npx -y @yanzhang123/readonly-db-mcp
 
 首次运行时，启动器会在用户缓存目录创建版本化虚拟环境，并安装包内 wheel 与带 SHA-256 锁定的 Python 依赖。完成后的环境按 wheel 和依赖锁指纹复用。可通过 `MYSQL_MCP_PYTHON` 指定 Python，通过 `MYSQL_MCP_NPM_CACHE_DIR` 修改缓存位置。
 
+### Studio 本机配置工作台
+
+使用包含 Studio 的版本时，运行以下命令即可打开浏览器。
+
+```bash
+readonly-db-mcp studio --profiles-file /absolute/path/mysql-connections.toml
+```
+
+在源码仓库中可以运行 `uv run --locked python -P -m mysql_mcp_server studio`。不传路径时优先使用 `MYSQL_PROFILES_FILE`、`MYSQL_CONNECTIONS_FILE`，最后使用用户目录下的 `.config/readonly-db-mcp/mysql-connections.toml`。首次保存会创建文件。
+
+Studio 提供连接管理、凭据检查、SSH、访问策略、路由预览、配置备份恢复、客户端配置生成和运行监控。工作台只监听本机，启动链接包含本次会话的管理凭证，请勿分享。常规 MCP 启动不会开启工作台。详见 [Studio 使用说明](docs/STUDIO.md)。
+
 ### Claude Code 一行安装
 
 先复制 [`mysql-connections.example.toml`](mysql-connections.example.toml) 为本地配置文件，再把配置文件的绝对路径和密码环境变量交给 Claude Code：
