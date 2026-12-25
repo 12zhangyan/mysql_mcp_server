@@ -18,6 +18,8 @@
 
 通过只读健康检查返回 MySQL 版本、当前数据库、不可逆账号指纹、全局只读状态、授权数量、延迟和当前策略。原始用户名和 `SHOW GRANTS` 内容不会返回。
 
+先检查 `ok`，再看 `read_only_assessment.assessment_complete`。健康查询成功但授权记录被截断、遮蔽或无法完整交付时，保留 `ok=true`，完整性为 `false`，`account_select_only` 和 `defense_in_depth` 为 `null`，同时返回警告。`grant_count` 仅统计已取得的记录。检查失败、查询被拒或执行超时仍按错误处理。
+
 ### `list_databases`
 
 列出可访问的非系统数据库。

@@ -262,7 +262,9 @@ class JsonlAuditSink:
                 ) as stream:
                     stream.write(serialized + "\n")
                     stream.flush()
-                    if profile.audit_fsync:
+                    if profile.audit_fsync or (
+                        profile.audit_fail_closed and fields.get("status") == "started"
+                    ):
                         os.fsync(stream.fileno())
         except OSError as exc:
             raise AuditWriteError(

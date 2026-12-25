@@ -23,6 +23,7 @@ dependencies = [
     "keyring>=25.0.0,<26.0.0",
     "python-dotenv>=1.0.0,<2.0.0",
     "sqlglot>=26.0.0,<31.0.0",
+    "tomlkit>=0.13.3,<1",
 ]
 
 [project.optional-dependencies]

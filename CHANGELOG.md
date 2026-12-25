@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Local Studio command for TOML connections, SSH tunnels, credentials, routing,
+  policy, client snippets, revision-checked backups and opt-in runtime metrics.
+  See [Studio](docs/STUDIO.md). The MCP tool list is unchanged.
+
+### Changed
+- Invalid defaults now require an explicit valid connection. Sampling rejects
+  conflicting database arguments. Fail-closed audit starts are synced before connection.
+- Connection checks report incomplete grant assessments separately from reachability.
+  Consumers must support nullable account and defense-in-depth flags.
+
 ### Security
 - The npm launcher runs Python with `-P`. `python -m` put the working
   directory first on `sys.path`, and MCP clients usually start the server in

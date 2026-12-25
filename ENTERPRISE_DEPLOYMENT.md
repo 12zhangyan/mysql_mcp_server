@@ -237,6 +237,7 @@ Recommended alerts:
 - any `policy=denied`
 - any `status` of `timeout`, `cancelled`, or `error`
 - an audit sink/signing failure
+- `check_connection.read_only_assessment.assessment_complete=false` means the connection was reachable but account privileges are unknown. Both `account_select_only` and `defense_in_depth` can now be null. Treat a missing completeness flag on old servers as unverified.
 - `check_connection.read_only_assessment.account_select_only=false`
 - repeated queries approaching the timeout or row cap
 - unexpected profile, database, client, actor or ticket values

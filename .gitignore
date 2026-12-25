@@ -26,6 +26,7 @@ venv/
 
 # Local connection profiles may contain database credentials.
 mysql-connections.toml
+.*.toml.studio/
 
 # Python wheel staged into the npm package during release builds.
 npm/vendor/*.whl

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>MySQL MCP · 连接配置工作台</title>
+    <link rel="stylesheet" href="/studio.css" />
+    <script defer src="/studio.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="row">
+        <div class="brand" data-icon="db"></div>
+        <b>MySQL MCP</b><span class="line"></span><span>配置工作台</span>
+      </div>
+      <div class="row">
+        <span class="source" id="source"></span
+        ><span class="pill good"><i class="dot"></i>本机</span>
+      </div>
+    </header>
+    <div class="app">
+      <aside>
+        <section class="between">
+          <b>数据库连接</b><span id="count" class="muted sm"></span>
+        </section>
+        <div id="profiles"></div>
+        <button class="new" data-act="new">
+          <span data-icon="plus"></span>新增连接
+        </button>
+        <div class="tools">
+          <button data-act="routes">
+            <span data-icon="route"></span>环境路由
+          </button>
+          <button data-act="clients">
+            <span data-icon="copy"></span>客户端配置
+          </button>
+          <button data-act="monitor">
+            <span data-icon="pulse"></span>运行监控
+          </button>
+          <button data-act="files">
+            <span data-icon="file"></span>导入与备份
+          </button>
+          <button data-act="reload">
+            <span data-icon="refresh"></span>重新读取
+          </button>
+        </div>
+        <footer>
+          配置由本机管理，数据库操作只读。<br />停止 Studio 后访问链接失效。
+        </footer>
+      </aside>
+      <main>
+        <div id="warning"></div>
+        <div class="between heading">
+          <div>
+            <div class="row">
+              <h1 id="name">正在读取配置</h1>
+              <code id="id"></code>
+            </div>
+            <p class="sub" id="desc"></p>
+          </div>
+          <div class="actions">
+            <button data-act="test" id="test">
+              <span data-icon="pulse"></span>测试连接</button
+            ><button data-act="review" class="primary" id="review">
+              <span data-icon="diff"></span>预览变更<span id="total"></span>
+            </button>
+          </div>
+        </div>
+        <nav class="tabs" id="tabs"></nav>
+        <div class="layout">
+          <section>
+            <div id="form"></div>
+            <div class="between bottom">
+              <span id="dirty" aria-live="polite"></span>
+              <div class="row" id="edits">
+                <button class="plain" data-act="copy">
+                  <span data-icon="copy"></span>复制连接</button
+                ><button class="plain" data-act="undo">撤销全部</button
+                ><button class="plain bad" data-act="delete">删除</button>
+              </div>
+            </div>
+          </section>
+          <div id="status" aria-live="polite"></div>
+        </div>
+      </main>
+    </div>
+    <dialog id="dlg" class="modal">
+      <div class="between">
+        <h2 id="dlgtitle"></h2>
+        <button
+          class="plain"
+          data-act="close"
+          aria-label="关闭"
+          data-icon="x"
+        ></button>
+      </div>
+      <div id="dlgbody" class="body"></div>
+      <div id="err" role="alert" class="bad"></div>
+      <div class="actions" id="dlgactions"></div>
+    </dialog>
+    <div id="toast" hidden role="status"></div>
+  </body>
+</html>

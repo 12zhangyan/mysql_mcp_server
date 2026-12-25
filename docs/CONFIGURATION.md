@@ -4,6 +4,8 @@
 
 ## 配置
 
+可以用 [Studio 配置工作台](STUDIO.md) 管理命名连接、路由与备份。默认连接依次采用环境变量 `MYSQL_DEFAULT_CONNECTION`、文件 `default`、首个声明项。选中的连接不存在或配置无效时，省略连接名的请求失败。其他健康连接仍可显式指定。采样和结构查询要求限定表名中的库名与显式传入的库名一致。
+
 ### 结果脱敏配置
 
 **默认不脱敏。** 代码不再内置敏感字段名单；省略配置或配置为空时，所有结果字段（包括密码、Token、联系方式及 JSON 内键）均按查询结果返回，`masked_columns` 为空。
@@ -79,6 +81,8 @@ audit_required_context = ["actor", "purpose", "ticket_id"]
 audit_fail_closed = true
 audit_fsync = true
 ```
+
+启用 `audit_fail_closed` 时，服务在访问数据库前会对 `started` 记录强制执行 `fsync`。写入或同步失败将阻止本次访问。`audit_fsync` 控制其余审计记录是否也逐条同步。
 
 通过环境变量提供配置路径和密钥：
 

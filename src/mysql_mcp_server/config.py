@@ -316,6 +316,8 @@ class ConnectionRegistry:
     def get(self, name: str | None = None) -> ConnectionProfile:
         selected = name or self.default
         if selected is None:
+            if self.profiles and "@default" in self.errors:
+                raise ValueError(self.errors["@default"])
             details = "; ".join(
                 f"{profile}: {error}" for profile, error in self.errors.items()
             )
@@ -842,6 +844,11 @@ def _legacy_profile() -> ConnectionProfile:
 def _load_file_registry(path: Path) -> ConnectionRegistry:
     with path.open("rb") as file:
         document = tomllib.load(file)
+    return registry_from_document(document, source=str(path))
+
+
+def registry_from_document(document: dict[str, Any], *, source: str) -> ConnectionRegistry:
+    """Validate a snapshot without reading credentials or mutating the live cache."""
 
     connection_values = document.get("connections")
     if not isinstance(connection_values, dict) or not connection_values:
@@ -862,16 +869,14 @@ def _load_file_registry(path: Path) -> ConnectionRegistry:
 
     requested_default = str(
         os.getenv("MYSQL_DEFAULT_CONNECTION")
-        or document.get("default")
-        or next(iter(connection_values))
+        or document.get("default", next(iter(connection_values)))
     )
     default = requested_default if requested_default in profiles else None
-    if default is None and profiles:
+    if default is None:
         errors["@default"] = (
-            f"Default connection '{requested_default}' is invalid or undefined; "
-            f"using '{next(iter(profiles))}'"
+            f"Default connection '{requested_default}' is invalid or undefined. "
+            "Select a valid connection explicitly."
         )
-        default = next(iter(profiles))
 
     routes: dict[str, dict[str, RouteTarget]] = {}
     route_values = document.get("routes") or {}
@@ -922,7 +927,7 @@ def _load_file_registry(path: Path) -> ConnectionRegistry:
     return ConnectionRegistry(
         profiles=profiles,
         default=default,
-        source=str(path),
+        source=source,
         errors=errors,
         routes=routes,
     )

@@ -489,6 +489,7 @@ def test_show_open_tables_from_allowed_database_is_scoped():
     [
         ("SELECT app.now()", "NOW"),
         ("SELECT app.uuid() FROM users", "UUID"),
+        ("SELECT app.find_in_set(a, b) FROM t", "FIND_IN_SET"),
         ("SELECT `app`.`current_timestamp`()", "CURRENT_TIMESTAMP"),
         ("SELECT id FROM users WHERE id = app.connection_id()", "CONNECTION_ID"),
     ],
@@ -514,9 +515,12 @@ def test_checksum_over_built_in_pure_functions_needs_no_allowlist():
 
     # Older sqlglot releases also report BIT_XOR as an unmodeled call.
     assert {"CRC32"} <= validate_function_safety(validate_read_only_query(query))
-    assert validate_function_safety(
+    # sqlglot 30.41 recognizes FIND_IN_SET, so it no longer appears in
+    # the set of anonymous calls on that release.
+    anonymous = validate_function_safety(
         "SELECT CONV(a, 10, 16), ORD(a), FIND_IN_SET(a, b) FROM t"
-    ) == {"CONV", "ORD", "FIND_IN_SET"}
+    )
+    assert anonymous in ({"CONV", "ORD"}, {"CONV", "ORD", "FIND_IN_SET"})
 
 
 def test_built_in_names_do_not_make_unknown_or_qualified_calls_safe():
@@ -544,6 +548,7 @@ def test_replace_function_is_allowed_but_replace_statements_are_not():
 _SAMPLE_ARGUMENTS = {
     "ATAN2": "a, b",
     "ELT": "a, b",
+    "FIND_IN_SET": "a, b",
     "PI": "",
     "REGEXP_INSTR": "a, b",
     "REGEXP_SUBSTR": "a, b",

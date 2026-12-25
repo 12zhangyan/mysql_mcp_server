@@ -24,7 +24,7 @@ from sqlglot import exp
 from .audit import (AuditWriteError, audit_sink, build_audit_context,
                     current_audit_context, reset_audit_context,
                     set_audit_context, validate_required_audit_context)
-from .config import (ConnectionProfile, build_connector_config,
+from .config import (ConnectionProfile, ConnectionRegistry, build_connector_config,
                      ensure_database_allowed, load_connection_registry)
 from .errors import (QueryFailure, database_failure, echo_name,
                      retryable_connector_read)
@@ -38,6 +38,7 @@ from .runtime import (QueryControl, QueryLease, close_runtime_resources,
                       connection_pool_manager, query_admission,
                       ssh_tunnel_manager)
 from .tool_specs import tool_definitions
+from .studio_metrics import metrics
 from .transport import (  # noqa: F401  (helpers re-exported for callers/tests)
     _default_allowed_hosts,
     _positive_seconds_env,
@@ -1139,6 +1140,8 @@ async def _tool_get_table_sample(
     table_name = _table_argument(arguments, required=True)
     assert table_name is not None
     table_database, table = parse_table_arg(table_name)
+    if table_database and database and table_database != database:
+        raise ValueError("database and qualified table_name must agree")
     limit = int(arguments.get("limit", 5))
     if not 1 <= limit <= 100:
         raise ValueError("limit must be between 1 and 100")
@@ -1418,6 +1421,7 @@ def _write_audit_event(
     requested_database: str | None = None,
     route_applied: bool = False,
 ) -> None:
+    metrics.record(profile.name, status, duration_ms)
     if not profile.audit_enabled:
         return
     fields = {
@@ -1541,9 +1545,10 @@ async def execute_query(
     explain: bool = False,
     plan_output: str = "rows",
     expected_plan_id: str | None = None,
+    registry: ConnectionRegistry | None = None,
 ) -> QueryResult:
     """Execute one validated query with policy, timeout, cancellation and paging."""
-    registry = load_connection_registry()
+    registry = registry or load_connection_registry()
     started = time.monotonic()
     try:
         target = registry.resolve(connection, database)
@@ -2116,9 +2121,11 @@ async def check_connection(
     *,
     connection: str | None = None,
     database: str | None = None,
+    registry: ConnectionRegistry | None = None,
 ) -> list[TextContent]:
     """Return a credential-safe read-only health and privilege summary."""
-    target = load_connection_registry().resolve(connection, database)
+    registry = registry or load_connection_registry()
+    target = registry.resolve(connection, database)
     profile = target.profile
     selected_database = target.database
     health = await execute_query(
@@ -2129,16 +2136,38 @@ async def check_connection(
         database=database,
         max_rows=1,
         internal=True,
+        registry=registry,
     )
-    grants = await execute_query(
-        "SHOW GRANTS",
-        connection=connection,
-        database=database,
-        max_rows=min(100, profile.max_rows),
-        internal=True,
-    )
-    grant_values = [str(row[0]) for row in grants.rows]
+    try:
+        grants = await execute_query(
+            "SHOW GRANTS",
+            connection=connection,
+            database=database,
+            max_rows=min(100, profile.max_rows),
+            internal=True,
+            registry=registry,
+        )
+    except QueryFailure as exc:
+        if exc.payload["code"] != "RESULT_TOO_LARGE":
+            raise
+        grants = None
+    grant_values = [str(row[0]) for row in grants.rows] if grants else []
     server_values = dict(zip(health.columns, health.rows[0], strict=False))
+    complete = bool(
+        grants
+        and grant_values
+        and not grants.truncated
+        and not grants.content_truncated
+        and not grants.masked_columns
+    )
+    assessment = _assess_grants(grant_values, server_values.get("global_read_only"))
+    assessment["assessment_complete"] = complete
+    if not complete:
+        assessment.update(
+            account_select_only=None,
+            defense_in_depth=None,
+            warning="Grant information is incomplete. Account privileges are unknown.",
+        )
     authenticated_user = server_values.pop("authenticated_user", None)
     if authenticated_user is not None:
         server_values["account_fingerprint"] = hashlib.sha256(
@@ -2158,10 +2187,8 @@ async def check_connection(
         "query_timeout_ms": profile.query_timeout_ms,
         "server": server_values,
         "grant_count": len(grant_values),
-        "read_only_assessment": _assess_grants(
-            grant_values, server_values.get("global_read_only")
-        ),
-        "duration_ms": health.duration_ms + grants.duration_ms,
+        "read_only_assessment": assessment,
+        "duration_ms": health.duration_ms + (grants.duration_ms if grants else 0),
     }
     return [
         TextContent(
@@ -2191,6 +2218,7 @@ async def main():
     Supports STDIO (default), legacy SSE, and Streamable HTTP transports.
     """
     transport = os.getenv("MCP_TRANSPORT", "stdio").strip().lower().replace("_", "-")
+    metrics.start()
     try:
         if transport == "sse":
             await _run_sse_server()
@@ -2203,6 +2231,7 @@ async def main():
                 "MCP_TRANSPORT must be stdio, sse, streamable-http, or http"
             )
     finally:
+        metrics.stop()
         close_runtime_resources()
 
 
